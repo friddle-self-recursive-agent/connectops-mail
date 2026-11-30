@@ -31,7 +31,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/friddle-self-recursive-agent/common_connector/notify"
+	"github.com/friddle-self-recursive-agent/connectops-mail/mail"
 	"github.com/friddle-self-recursive-agent/core_system_workservice/connectors"
 )
 
@@ -48,10 +48,10 @@ func main() {
 	timeout := flag.Duration("timeout", 30*time.Second, "超时")
 	flag.Parse()
 
-	cfg := notify.Config{Host: *host, Port: *port, From: *from, Plain: *plain,
+	cfg := mail.Config{Host: *host, Port: *port, From: *from, Plain: *plain,
 		SecretSource: "env:QQ_SMTP_AUTH_CODE",
 		To:           splitList(*to)}
-	c := notify.New(cfg)
+	c := mail.New(cfg)
 	ctx, cancel := context.WithTimeout(context.Background(), *timeout)
 	defer cancel()
 
@@ -75,7 +75,7 @@ func main() {
 		if err := json.Unmarshal(raw, &env); err != nil {
 			fail(fmt.Errorf("信封解析失败（stdin 须为出站信封 JSON）: %w", err))
 		}
-		params, err = json.Marshal(notify.FromEnvelope(env))
+		params, err = json.Marshal(mail.FromEnvelope(env))
 		if err != nil {
 			fail(err)
 		}
@@ -87,12 +87,12 @@ func main() {
 		if *subject == "" {
 			fail(fmt.Errorf("--subject 必填"))
 		}
-		params, err = json.Marshal(notify.NotifyParams{Subject: *subject, Body: body})
+		params, err = json.Marshal(mail.NotifyParams{Subject: *subject, Body: body})
 		if err != nil {
 			fail(err)
 		}
 	}
-	out, err := c.Invoke(ctx, notify.OpSendEmail, params)
+	out, err := c.Invoke(ctx, mail.OpSendEmail, params)
 	if err != nil {
 		fail(err)
 	}

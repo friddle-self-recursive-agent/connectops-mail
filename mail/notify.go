@@ -1,14 +1,15 @@
 // Package notify —— 通知 OpsConnector（R-ENG-3 通用类实现，default user-system 的
 // Event 默认通知通道：notify / send-email 操作）。
 //
-// 归属与方向：本包是 common_connector 仓的首个实现，依赖方向恒为 本仓 →
+// 归属与方向：本包是 connectops-mail 仓（common_connector 按模块拆分后的邮件模块仓）
+// 的实现，依赖方向恒为 本仓 →
 // core_system_workservice/connectors 契约层（OpsConnector 五方法：Type/Version/Ops/
 // Invoke/Probe）——本仓实现契约，契约仓绝不 import 本仓。
 //
 // 声明面/运行时面分离（provider.md 规则 6）：SMTP 主机/端口/发件账号/收件人清单在
 // Provider（kind: email）/WorkService 配置面；授权码只允许引用式取值
 // secret: {source: "env:QQ_SMTP_AUTH_CODE"}——真实值只在部署侧环境变量，绝不入仓。
-package notify
+package mail
 
 import (
 	"context"

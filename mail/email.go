@@ -1,6 +1,6 @@
 // email.go —— 报文编码辅助（RFC 2047 主题 / base64 正文折行）与注册入口。
 // 拆出纯函数便于单测（编码不改语义：解码方可还原原文）。
-package notify
+package mail
 
 import (
 	"encoding/base64"

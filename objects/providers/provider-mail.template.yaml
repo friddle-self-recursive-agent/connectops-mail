@@ -1,0 +1,22 @@
+# Provider mail (template) —— kind: email，SMTP 账号包（词形=core_design concepts/provider.md
+# email-notify；R-PUB-4：本文件=开源声明面 template，占位符 <SMTP_HOST>/<SMTP_USER>/<SMTP_PASSWORD>
+# 真实取值只存部署侧 secretstore/env，零明文入库；connector 引用本仓 op=send-email 词形不变）
+apiVersion: core/v1
+kind: Provider
+metadata:
+  name: mail
+  scope: global
+spec:
+  kind: email                      # 通知默认通道（event.md 规则 7）
+  trustLevel: external
+  auth:
+    scheme: plain
+    secret:
+      source: "env:<SMTP_PASSWORD>"      # 引用式取值（真实部署侧 env 名如 QQ_SMTP_AUTH_CODE；值绝不入仓）
+      rotation: 90d
+  config:
+    host: "<SMTP_HOST>"            # 真实 SMTP 主机只存部署侧
+    port: 465                      # implicit TLS（SSL）
+    user: "<SMTP_USER>"            # 真实发件账号只存部署侧
+    to: ["<收件人清单>"]            # 收件人清单可配置（Provider 配置面缺省收件人）
+  connector: connectops-mail/send-email    # 走本仓 ConnectorOps（github://friddle-self-recursive-agent/connectops-mail；op=send-email 对外契约词形不变）

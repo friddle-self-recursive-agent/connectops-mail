@@ -1,4 +1,4 @@
-module github.com/friddle-self-recursive-agent/common_connector
+module github.com/friddle-self-recursive-agent/connectops-mail
 
 go 1.26.0
 

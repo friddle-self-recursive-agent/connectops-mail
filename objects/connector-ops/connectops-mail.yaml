@@ -1,0 +1,50 @@
+# ConnectorOps connectops-mail —— 邮件通知 connectOps 独立声明（词形与 core/scheme.yaml
+# kind: ConnectorOps 对齐；通道实现=本仓 mail 包 OpsConnector——notify/send-email op 词形
+# 是对外契约不变（workservice 对账）；common_connector 按模块拆分，本仓为邮件模块首拆仓）
+apiVersion: core/v1
+kind: ConnectorOps
+metadata:
+  name: connectops-mail
+  scope: global
+spec:
+  workservice: connectops-mail
+  workflow: default-task
+  mode: both                       # cli=cmd/send-email 直调入口（探针/装配两用）；http=部署侧 REST 网关
+  trustLevel: external             # 外部 SMTP 服务
+  provider: mail                   # kind: email 的 Provider template（objects/providers/provider-mail.template.yaml，真实值只存部署侧——R-PUB-4）
+  ops: [notify, send-email]        # 与 mail 包 Ops() 一致（op 词形对外契约，改名会破坏 workservice 对账）
+  config: {}                       # 收件人清单在 Provider 配置面（provider.md email-notify 词形）
+---
+# WorkService connectops-mail —— 邮件通道六面体（ConnectorOps ops ⊆ tools，Lint 对账）
+apiVersion: core/v1
+kind: WorkService
+metadata:
+  name: connectops-mail
+  scope: global
+  labels: {category: tool}
+spec:
+  category: tool
+  connector:
+    types: [notify-email]
+    mode: both
+    impl: {kind: source, ref: connectops-mail}
+    download: "github://friddle-self-recursive-agent/connectops-mail"
+    scheme: {ops: [notify, send-email], params: {to, subject, body}}
+    usage: "邮件出站（send-email 经 SMTP implicit TLS）与通用通知（notify 别名入口；默认通知通道 email，event.md 规则 7）"
+    llmPrompt: "你可用 connectops-mail 工具发邮件/通知；SMTP 凭据一律 secret 引用式取值（env:QQ_SMTP_AUTH_CODE），禁止询问或记录明文。"
+    nameResolution: "无前缀=默认org friddle-self-recursive-agent | 带前缀=github.com/<org>/<name>"
+  observation:
+    metrics:
+      - {name: smtp_latency_p95, query: "send-email | p95", thresholds: [{op: gt, limit: 3000}]}
+  data:
+    entities:
+      - {name: mail-outbox, access: via-connector}
+  flows:
+    - {name: notify-flow, stages: [render, send, confirm]}
+  runtime:
+    probes: [{tcp: "465", period: 1m}]
+  tools:
+    - {op: send-email, params: {to, subject, body}, idempotent: false, rollback: {policy: never, type: irreversible, description: "邮件已出站即效果，无法撤回——发送前由调用方负责内容"}}
+    - {op: notify, params: {to, subject, body}, idempotent: true, rollback: {policy: never, type: irreversible, description: "通知投递有 dedup 窗口（Notification 词形）幂等受理；出站同样不可撤回"}}
+status:
+  conditions: [Reachable]
