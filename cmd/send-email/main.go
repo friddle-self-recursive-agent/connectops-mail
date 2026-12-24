@@ -7,6 +7,7 @@
 //
 // 配置面（全部部署侧，无一入仓）：
 //
+//	--scheme                读取本地 email Provider YAML，可用 --to 覆盖收件人
 //	env QQ_SMTP_AUTH_CODE   授权码（引用式取值 secret.source=env:QQ_SMTP_AUTH_CODE）
 //	--host / --port         SMTP 主机/端口（port 0→465 implicit TLS）
 //	--from                  发件账号
@@ -36,6 +37,7 @@ import (
 )
 
 func main() {
+	scheme := flag.String("scheme", "", "本地 email Provider YAML 路径（与 --host/--port/--from/--plain 互斥）")
 	host := flag.String("host", envOr("NOTIFY_SMTP_HOST", ""), "SMTP 主机（部署侧配置面）")
 	port := flag.Int("port", 465, "SMTP 端口（0=缺省 465 SSL）")
 	from := flag.String("from", envOr("NOTIFY_EMAIL_FROM", ""), "发件账号")
@@ -51,6 +53,21 @@ func main() {
 	cfg := mail.Config{Host: *host, Port: *port, From: *from, Plain: *plain,
 		SecretSource: "env:QQ_SMTP_AUTH_CODE",
 		To:           splitList(*to)}
+	if *scheme != "" {
+		explicit := make(map[string]bool)
+		flag.Visit(func(f *flag.Flag) { explicit[f.Name] = true })
+		if explicit["host"] || explicit["from"] || explicit["port"] || explicit["plain"] {
+			fail(fmt.Errorf("--scheme cannot be combined with --host, --port, --from or --plain"))
+		}
+		provider, err := loadProvider(*scheme)
+		if err != nil {
+			fail(err)
+		}
+		if explicit["to"] {
+			provider.To = cfg.To
+		}
+		cfg = provider
+	}
 	c := mail.New(cfg)
 	ctx, cancel := context.WithTimeout(context.Background(), *timeout)
 	defer cancel()
