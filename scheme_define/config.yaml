@@ -1,0 +1,19 @@
+# Wire keys used by connectops-mail. Keep runtime values and credentials out of this file.
+package: schemelib
+types:
+  Provider:
+    - {name: Kind, key: kind, type: "string"}
+    - {name: Spec, key: spec, type: "ProviderSpec"}
+  ProviderSpec:
+    - {name: Kind, key: kind, type: "string"}
+    - {name: Auth, key: auth, type: "Auth"}
+    - {name: Config, key: config, type: "SMTP"}
+  Auth:
+    - {name: Secret, key: secret, type: "SecretRef"}
+  SecretRef:
+    - {name: Source, key: source, type: "string"}
+  SMTP:
+    - {name: Host, key: host, type: "string"}
+    - {name: Port, key: port, type: "int"}
+    - {name: User, key: user, type: "string"}
+    - {name: To, key: to, type: "[]string"}
